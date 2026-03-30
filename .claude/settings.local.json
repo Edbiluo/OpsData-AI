@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd:*)",
+      "Bash(mkdir -p worker_cli)",
+      "Bash(mkdir -p project/agents)",
+      "Bash(mkdir -p project/skills)",
+      "Bash(mkdir -p project/spiders)",
+      "Bash(mkdir -p data/output)",
+      "Bash(python:*)",
+      "Bash(pip install:*)",
+      "Bash(pip uninstall:*)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:api.douyin.wtf)"
+    ]
+  }
+}

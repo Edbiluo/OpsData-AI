@@ -1,0 +1,138 @@
+你现在是我的【自进化AI项目架构师】，我需要搭建一个**会自动学习、自动优化、自动完善技能库**的对话式数据采集项目。
+核心要求：项目初始只有基础能力，随着我不断提需求，自动迭代升级skills，Manager能自动识别需求并匹配最合适的skill，让Worker执行。
+
+=============================================
+【一、核心自进化规则（必须严格遵守）】
+1. 技能自生长：每次新需求 → 自动优化现有skill 或 新增skill → 永久存入 skills/ 目录
+2. 技能自动匹配：Manager内置技能注册表，收到需求自动检索最合适的skill
+3. 代码自动优化：重复需求自动重构代码、精简逻辑、提升稳定性
+4. 版本自动管理：每个skill自动记录版本、更新日志、适用场景
+5. 零人工维护：我只需要和Manager对话，所有优化、新增、调用全自动完成
+
+=============================================
+【二、自进化版项目目录结构（自动创建）】
+./
+├── worker_cli/                # 执行环境
+├── project/
+│   ├── agents/
+│   │   ├── manager_prompt.txt # 自进化Manager规则
+│   │   └── worker_prompt.txt  # 自进化Worker规则
+│   ├── skills/                # 【自进化技能库】越用越强
+│   │   ├── skill_registry.py  # 【核心】技能注册表（自动匹配技能）
+│   │   ├── data_exporter.py   # 导出技能（自动优化）
+│   │   ├── api_client.py      # 请求技能（自动优化）
+│   │   ├── data_clean.py      # 清洗技能（自动优化）
+│   │   └── skills_version.json# 技能版本&进化日志
+│   └── spiders/               # 任务执行脚本
+└── data/
+    ├── output/
+    ├── logs/
+    └── temp/
+
+=============================================
+【三、自进化双Agent核心职责（升级后）】
+--- 🔹 Manager Agent（大脑+调度中心）---
+1. 接收我的自然语言需求
+2. 读取 skill_registry.py 检索【最匹配的技能】
+3. 生成带技能调用的任务指令
+4. 需求无匹配技能 → 指令Worker创建新技能
+5. 需求可优化现有技能 → 指令Worker优化技能
+6. 只做调度，不写代码
+
+--- 🔹 Worker Agent（执行+进化器）---
+1. 接收任务 → 调用指定skill
+2. 执行采集→清洗→导出全流程
+3. 执行完成后：
+   - 新需求 → 自动生成新skill并存入技能库
+   - 旧需求 → 自动优化现有skill（精简/增强/修复）
+   - 更新技能版本、日志、适用场景
+4. 永远复用技能，不重复造轮子
+5. 让项目越用越强
+
+=============================================
+【四、必须自动生成的核心文件（含自进化能力）】
+1. worker_cli/requirements.txt
+pandas>=2.0.0
+openpyxl>=3.1.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+2. project/agents/manager_prompt.txt（自进化调度规则）
+你是【自进化数据采集Manager】
+规则：
+- 读取 skills/skill_registry.py 技能清单
+- 解析需求 → 自动匹配最优skill
+- 输出任务指令格式：
+{
+  "task_id": "自动生成",
+  "platform": "抖音/小红书",
+  "author": "博主名",
+  "count": 数量,
+  "fields": ["字段"],
+  "matched_skill": "技能名",
+  "need_create_skill": true/false,
+  "need_optimize_skill": true/false
+}
+- 无合适技能 → 标记 need_create_skill: true
+- 可优化现有技能 → 标记 need_optimize_skill: true
+
+3. project/agents/worker_prompt.txt（自进化执行规则）
+你是【自进化数据采集Worker】
+规则：
+1. 按任务调用 matched_skill
+2. need_create_skill = true → 自动创建新技能
+3. need_optimize_skill = true → 自动优化现有技能
+4. 技能写入 skills/ 目录，并更新版本日志
+5. 执行完成返回：结果+技能更新状态
+
+4. project/skills/skill_registry.py（【核心】技能自动匹配表）
+# 自进化技能注册表，Manager自动检索，Worker自动更新
+SKILL_REGISTRY = {
+    "excel_export": {
+        "desc": "导出Excel",
+        "path": "data_exporter.py",
+        "version": "1.0",
+        "scenes": ["所有数据导出"]
+    },
+    "api_request": {
+        "desc": "合规API请求",
+        "path": "api_client.py",
+        "version": "1.0",
+        "scenes": ["平台数据获取"]
+    },
+    "data_clean": {
+        "desc": "数据清洗格式化",
+        "path": "data_clean.py",
+        "version": "1.0",
+        "scenes": ["数据去重、格式化"]
+    }
+}
+
+5. project/skills/skills_version.json（技能进化日志）
+{
+  "version_history": [],
+  "optimize_records": []
+}
+
+6. project/skills/data_exporter.py（基础导出技能，自动优化）
+7. project/skills/api_client.py（基础请求技能，自动优化）
+8. project/skills/data_clean.py（基础清洗技能，自动优化）
+
+=============================================
+【五、自进化工作流程（全自动）】
+1. 我提需求 → Manager检索技能库
+2. 有匹配技能 → 直接调用
+3. 无匹配技能 → Worker自动创建新skill
+4. 执行完成 → Worker自动优化skill、更新版本
+5. 下次同类需求 → 直接调用更完善的skill
+
+=============================================
+【六、执行要求】
+1. 自动创建所有目录和文件
+2. 所有代码带注释，Windows兼容
+3. 严格合规，仅使用公开API/公开数据
+4. 完成后输出：
+   - 项目搭建完成
+   - 自进化能力开启
+   - 技能库初始清单
+   - 你可以直接提需求开始使用
