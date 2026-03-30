@@ -19,6 +19,18 @@ SKILL_REGISTRY = {
         "path": "data_clean.py",
         "version": "1.0",
         "scenes": ["数据去重", "格式化"]
+    },
+    "douyin_simple_fetcher": {
+        "desc": "纯Python抖音数据获取(仅依赖requests)",
+        "path": "douyin_simple_fetcher.py",
+        "version": "2.0",
+        "scenes": ["抖音数据采集", "零编译环境"]
+    },
+    "task_workflow": {
+        "desc": "任务执行工作流：1.尝试现有skill 2.GitHub找开源方案 3.成功后保存为skill",
+        "path": "task_workflow.md",
+        "version": "1.0",
+        "scenes": ["新需求处理", "技能学习"]
     }
 }
 

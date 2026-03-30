@@ -12,7 +12,11 @@
       "Bash(pip uninstall:*)",
       "WebSearch",
       "WebFetch(domain:github.com)",
-      "WebFetch(domain:api.douyin.wtf)"
+      "WebFetch(domain:api.douyin.wtf)",
+      "Bash(git clone:*)",
+      "Bash(mv test_*.py scripts/)",
+      "Bash(mv fetch_*.py scripts/)",
+      "Bash(mv run_*.py scripts/)"
     ]
   }
 }
