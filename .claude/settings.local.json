@@ -16,7 +16,8 @@
       "Bash(git clone:*)",
       "Bash(mv test_*.py scripts/)",
       "Bash(mv fetch_*.py scripts/)",
-      "Bash(mv run_*.py scripts/)"
+      "Bash(mv run_*.py scripts/)",
+      "Bash(docker-compose up:*)"
     ]
   }
 }

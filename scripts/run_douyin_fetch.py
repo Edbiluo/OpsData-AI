@@ -19,7 +19,7 @@ result = fetcher.fetch_user_videos(user_url, max_count=20)
 if result["success"]:
     print(f"Success: {result['count']} videos")
 
-    filename = f"douyin_data_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    filename = f"data/douyin_data_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
     with open(filename, 'w', newline='', encoding='utf-8-sig') as f:
         if result["data"]:
             writer = csv.DictWriter(f, fieldnames=result["data"][0].keys())

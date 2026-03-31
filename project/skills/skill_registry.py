@@ -21,10 +21,11 @@ SKILL_REGISTRY = {
         "scenes": ["数据去重", "格式化"]
     },
     "douyin_simple_fetcher": {
-        "desc": "纯Python抖音数据获取(仅依赖requests)",
+        "desc": "纯Python抖音数据获取(仅依赖requests)，支持全量分页+CSV导出",
         "path": "douyin_simple_fetcher.py",
-        "version": "2.0",
-        "scenes": ["抖音数据采集", "零编译环境"]
+        "version": "3.0",
+        "scenes": ["抖音数据采集", "零编译环境", "CSV导出", "全量分页获取"],
+        "fixes": ["Windows代理冲突(10053)", "API签名参数缺失(status_code:5)"]
     },
     "task_workflow": {
         "desc": "任务执行工作流：1.尝试现有skill 2.GitHub找开源方案 3.成功后保存为skill",

@@ -4,7 +4,31 @@
       "date": "2026-03-28",
       "version": "1.0",
       "changes": "初始化技能库"
+    },
+    {
+      "date": "2026-03-31",
+      "version": "3.0",
+      "skill": "douyin_simple_fetcher",
+      "changes": [
+        "修复Windows代理冲突导致的ConnectionAbortedError(10053)",
+        "修复API缺少webapp参数导致的status_code:5签名校验失败",
+        "新增全量分页拉取支持(has_more+max_cursor)",
+        "新增export_csv方法，UTF-8 BOM编码，Excel直接打开不乱码",
+        "实战验证：成功获取118条作品数据并导出CSV"
+      ]
     }
   ],
-  "optimize_records": []
+  "optimize_records": [
+    {
+      "date": "2026-03-31",
+      "skill": "douyin_simple_fetcher",
+      "from_version": "2.0",
+      "to_version": "3.0",
+      "trigger": "用户请求获取抖音博主数据，发现两个关键问题后修复",
+      "root_causes": [
+        "系统环境变量 https_proxy=http://127.0.0.1:7899 但代理未运行",
+        "旧版API URL缺少 device_platform/aid/channel 等必要参数"
+      ]
+    }
+  ]
 }
