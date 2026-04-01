@@ -28,12 +28,20 @@ SKILL_REGISTRY = {
         "fixes": ["Windows代理冲突(10053)", "API签名参数缺失(status_code:5)"]
     },
     "douyin_mysql_analyzer": {
-        "desc": "抖音时序快照数据采集系统 v4.1：SQLite零配置+智能增量更新+高并发反爬+数据对比+Excel导出",
+        "desc": "抖音每日快照数据采集系统 v5.0：三级表架构+智能更新策略+每日快照覆盖+路径规范+JSON配置+数据看板",
         "path": "douyin_mysql_analyzer/",
-        "version": "4.1",
-        "scenes": ["抖音数据采集", "SQLite存储", "时序快照", "智能增量更新", "数据对比分析", "离线定时任务"],
-        "features": ["SQLite零配置", "时序快照架构(仅INSERT)", "智能增量规则", "动态限流反爬", "快照差值计算", "Excel报表导出"],
+        "version": "5.0",
+        "scenes": ["抖音数据采集", "SQLite存储", "每日快照", "智能分级更新", "数据去重", "离线定时任务", "数据看板"],
+        "features": ["三级表架构(Authors/Dim_Posts/Fact_Daily_Snapshots)", "按发布时间分级更新(30/60/90天规则)", "当日快照覆盖", "新增作品自动识别", "无需更新作品复制前日数据", "JSON配置文件", "路径规范(data/db,data/report,data/log)", "HTML数据看板(新增作品+增长率TOP10)", "本地时间修复"],
         "limitations": ["粉丝数API已限制，字段标记为0"]
+    },
+    "dual_agent_workflow": {
+        "desc": "双Agent显性化工作流 v2.0：Manager调度验收+Worker执行上报，永久生效规则",
+        "path": "dual_agent_workflow.py",
+        "version": "2.0",
+        "scenes": ["所有任务执行", "需求解析", "任务拆解", "进度监控", "问题上报", "结果验收"],
+        "features": ["强制Manager/Worker分离", "完整打印思考过程", "Worker问题上报机制", "Manager验收机制"],
+        "status": "永久生效"
     },
     "task_workflow": {
         "desc": "任务执行工作流：1.尝试现有skill 2.GitHub找开源方案 3.成功后保存为skill",

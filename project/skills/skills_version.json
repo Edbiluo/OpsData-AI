@@ -29,6 +29,7 @@
         "Excel报表自动导出",
         "支持Windows计划任务离线运行"
       ]
+    },
     {
       "date": "2026-03-31",
       "version": "4.1",
@@ -39,6 +40,35 @@
         "从作品数据统计博主总获赞数和作品数",
         "粉丝数字段标记为0（抖音API已限制访问）",
         "验证：成功采集2个博主264个作品数据"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "version": "5.0",
+      "skill": "douyin_mysql_analyzer",
+      "changes": [
+        "三级表架构：Authors_Table(博主基础) + Dim_Posts(作品维度) + Fact_Post_Daily_Snapshots(每日快照)",
+        "智能分级更新策略：≤30天每日更新，30-60天每2天，60-90天每周，>90天每月",
+        "当日快照覆盖：同一天多次执行仅保留最后一次数据",
+        "新增作品自动识别：对比Dim_Posts自动判断新增并入库",
+        "无需更新作品自动复制前日快照数据，避免重复请求",
+        "路径规范：数据库data/db/，报表data/report/，日志data/log/",
+        "JSON配置文件：根目录douyin_config.json统一管理cookies和博主列表",
+        "修复时区问题：Update_Time使用localtime替代UTC",
+        "移除废弃表：Fact_Post_Compare已不再使用"
+      ]
+    },
+    {
+      "date": "2026-04-01",
+      "version": "2.0",
+      "skill": "dual_agent_workflow",
+      "changes": [
+        "创建永久生效的双Agent工作流规则",
+        "Manager职责：需求解析、技能匹配、任务拆解、进度监控、结果验收",
+        "Worker职责：任务执行、进度汇报、问题上报、技能优化",
+        "强制分离：禁止合并Manager/Worker输出",
+        "完整打印：思考过程和协作对话必须可见",
+        "问题上报机制：Worker遇到问题先上报Manager"
       ]
     }
   ],

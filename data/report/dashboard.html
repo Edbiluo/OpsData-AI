@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抖音数据看板 - 20260401</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', Arial, sans-serif; background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px; margin-bottom: 20px; }
+        .header h1 { font-size: 32px; margin-bottom: 10px; }
+        .header p { opacity: 0.9; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .card-title { font-size: 14px; color: #666; margin-bottom: 10px; }
+        .card-value { font-size: 32px; font-weight: bold; color: #333; margin-bottom: 5px; }
+        .card-growth { font-size: 14px; }
+        .growth-up { color: #52c41a; }
+        .table-card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #fafafa; padding: 12px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e8e8e8; }
+        td { padding: 12px; border-bottom: 1px solid #f0f0f0; }
+        tr:hover { background: #fafafa; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; }
+        .badge-video { background: #e6f7ff; color: #1890ff; }
+        .badge-image { background: #fff7e6; color: #fa8c16; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>抖音数据看板</h1>
+            <p>数据日期: 20260401 | 首次采集</p>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <div class="card-title">今日新增作品</div>
+                <div class="card-value">0</div>
+                <div class="card-growth">无更新</div>
+            </div>
+            <div class="card">
+                <div class="card-title">活跃博主</div>
+                <div class="card-value">0</div>
+                <div class="card-growth">0位博主发布</div>
+            </div>
+            <div class="card">
+                <div class="card-title">增长作品数</div>
+                <div class="card-value">0</div>
+                <div class="card-growth">首次采集</div>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <h2 style="margin-bottom: 20px;">博主统计</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>博主名称</th>
+                        <th>作品数</th>
+                        <th>总获赞</th>
+                        <th>最后更新</th>
+                    </tr>
+                </thead>
+                <tbody>
+
+                    <tr>
+                        <td><strong>士兵小许</strong></td>
+                        <td>92</td>
+                        <td>537.5万</td>
+                        <td>2026-04-01 11:50:32</td>
+                    </tr>
+
+                    <tr>
+                        <td><strong>Osot-酒保</strong></td>
+                        <td>173</td>
+                        <td>460.9万</td>
+                        <td>2026-04-01 11:50:54</td>
+                    </tr>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

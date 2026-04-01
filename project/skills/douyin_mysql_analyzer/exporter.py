@@ -35,3 +35,21 @@ class ExcelExporter:
 
         wb.save(filename)
         return filename
+
+    def export_v5_report(self, authors_data: List[Dict], capture_date: str):
+        """导出v5.0简化报表"""
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"{self.output_dir}/douyin_snapshot_{capture_date}_{timestamp}.xlsx"
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = f'快照_{capture_date}'
+
+        if authors_data:
+            headers = list(authors_data[0].keys())
+            ws.append(headers)
+            for row in authors_data:
+                ws.append([row.get(h) for h in headers])
+
+        wb.save(filename)
+        return filename
