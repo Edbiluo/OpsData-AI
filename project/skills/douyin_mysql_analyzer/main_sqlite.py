@@ -45,29 +45,24 @@ class WorkerAgent:
             all_compare_data = []
 
             for idx, sec_uid in enumerate(sec_uids, 1):
-                self.manager.log(f"[{idx}/{len(sec_uids)}] Fetching posts...")
+                self.manager.log(f"[{idx}/{len(sec_uids)}] Fetching author info...")
                 fetcher = DouyinFetcher(sec_uid.strip(), cookies, delay, 2)
 
-                posts = fetcher.fetch_all_posts()
-                self.manager.log(f"Fetched {len(posts)} posts")
+                author = fetcher.fetch_author_info()
+                if author:
+                    posts = fetcher.fetch_all_posts()
+                    self.manager.log(f"Fetched {len(posts)} posts")
 
-                if posts:
-                    author_id = posts[0]['author_id']
-                    author_name = posts[0]['author_name']
-                    total_likes = sum(p['likes'] for p in posts)
-                    last_post_time = max(p['publish_time'] for p in posts)
+                    if posts:
+                        total_likes = sum(p['likes'] for p in posts)
+                        last_post_time = max(p['publish_time'] for p in posts)
+                        author['likes'] = total_likes
+                        author['posts'] = len(posts)
+                        author['last_post_time'] = last_post_time
 
-                    author_data = {
-                        'author_id': author_id,
-                        'name': author_name,
-                        'fans': 0,
-                        'likes': total_likes,
-                        'posts': len(posts),
-                        'last_post_time': last_post_time
-                    }
-                    self.db.upsert_author(author_data)
-                    authors_data.append(author_data)
-                    self.manager.log(f"OK: {author_name}, Posts: {len(posts)}, Likes: {total_likes}")
+                    self.db.upsert_author(author)
+                    authors_data.append(author)
+                    self.manager.log(f"OK: {author['name']}, Fans: {author['fans']}, Posts: {author['posts']}, Likes: {author['likes']}")
 
                     for post in posts:
                         self.db.insert_post_static(post)

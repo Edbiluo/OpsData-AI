@@ -29,30 +29,23 @@ class DouyinFetcher:
         return None
 
     def fetch_author_info(self) -> Optional[Dict]:
-        """获取作者信息（从HTML页面提取）"""
-        import re
-        import json
-        import urllib.parse
-
-        url = f"https://www.douyin.com/user/{self.sec_uid}"
+        """获取作者信息（包含粉丝数）"""
+        url = f"https://www.douyin.com/aweme/v1/web/user/profile/other/?sec_user_id={self.sec_uid}&aid=6383&device_platform=webapp&channel=channel_pc_web"
         try:
             time.sleep(self.delay)
             resp = requests.get(url, headers=self.headers, proxies=self.proxies, timeout=10)
             if resp.status_code == 200:
-                match = re.search(r'<script id="RENDER_DATA" type="application/json">(.*?)</script>', resp.text)
-                if match:
-                    data_str = urllib.parse.unquote(match.group(1))
-                    data = json.loads(data_str)
-                    if 'app' in data and 'user' in data['app'] and 'info' in data['app']['user']:
-                        user = data['app']['user']['info']
-                        return {
-                            'author_id': user['uid'],
-                            'name': user['nickname'],
-                            'fans': int(user.get('followerCount', 0)),
-                            'likes': int(user.get('totalFavorited', 0)),
-                            'posts': int(user.get('awemeCount', 0)),
-                            'last_post_time': 0
-                        }
+                data = resp.json()
+                if data.get('status_code') == 0 and 'user' in data:
+                    user = data['user']
+                    return {
+                        'author_id': user['uid'],
+                        'name': user['nickname'],
+                        'fans': int(user.get('follower_count', 0)),
+                        'likes': int(user.get('total_favorited', 0)),
+                        'posts': int(user.get('aweme_count', 0)),
+                        'last_post_time': 0
+                    }
         except Exception as e:
             print(f"获取作者信息失败: {e}")
         return None
