@@ -16,6 +16,30 @@
         "新增export_csv方法，UTF-8 BOM编码，Excel直接打开不乱码",
         "实战验证：成功获取118条作品数据并导出CSV"
       ]
+    },
+    {
+      "date": "2026-03-31",
+      "version": "4.0",
+      "skill": "douyin_mysql_analyzer",
+      "changes": [
+        "全新MySQL时序快照架构(4表设计，仅INSERT)",
+        "智能增量更新规则引擎(按发布时间自动调整频率)",
+        "高并发反爬策略(动态限流+自适应延时+重试机制)",
+        "快照差值对比与增长率计算",
+        "Excel报表自动导出",
+        "支持Windows计划任务离线运行"
+      ]
+    {
+      "date": "2026-03-31",
+      "version": "4.1",
+      "skill": "douyin_mysql_analyzer",
+      "changes": [
+        "MySQL改造为SQLite（零配置，无需安装服务）",
+        "保持时序快照架构（4表设计，仅INSERT）",
+        "从作品数据统计博主总获赞数和作品数",
+        "粉丝数字段标记为0（抖音API已限制访问）",
+        "验证：成功采集2个博主264个作品数据"
+      ]
     }
   ],
   "optimize_records": [
@@ -28,6 +52,19 @@
       "root_causes": [
         "系统环境变量 https_proxy=http://127.0.0.1:7899 但代理未运行",
         "旧版API URL缺少 device_platform/aid/channel 等必要参数"
+      ]
+    },
+    {
+      "date": "2026-03-31",
+      "skill": "douyin_mysql_analyzer",
+      "from_version": "3.0",
+      "to_version": "4.0",
+      "trigger": "用户需求：构建时序快照架构+智能增量更新+高并发反爬的离线定时任务系统",
+      "root_causes": [
+        "v3.0仅支持单次全量采集，无法支持时序分析",
+        "缺少智能增量更新规则，无法根据作品发布时间调整更新频率",
+        "缺少高并发反爬策略，大量博主/作品易触发风控",
+        "缺少数据对比与指标计算功能"
       ]
     }
   ]

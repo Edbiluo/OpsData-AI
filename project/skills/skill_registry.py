@@ -27,6 +27,14 @@ SKILL_REGISTRY = {
         "scenes": ["抖音数据采集", "零编译环境", "CSV导出", "全量分页获取"],
         "fixes": ["Windows代理冲突(10053)", "API签名参数缺失(status_code:5)"]
     },
+    "douyin_mysql_analyzer": {
+        "desc": "抖音时序快照数据采集系统 v4.1：SQLite零配置+智能增量更新+高并发反爬+数据对比+Excel导出",
+        "path": "douyin_mysql_analyzer/",
+        "version": "4.1",
+        "scenes": ["抖音数据采集", "SQLite存储", "时序快照", "智能增量更新", "数据对比分析", "离线定时任务"],
+        "features": ["SQLite零配置", "时序快照架构(仅INSERT)", "智能增量规则", "动态限流反爬", "快照差值计算", "Excel报表导出"],
+        "limitations": ["粉丝数API已限制，字段标记为0"]
+    },
     "task_workflow": {
         "desc": "任务执行工作流：1.尝试现有skill 2.GitHub找开源方案 3.成功后保存为skill",
         "path": "task_workflow.md",
