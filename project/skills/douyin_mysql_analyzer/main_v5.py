@@ -54,6 +54,7 @@ class WorkerAgent:
                     author['last_post_time'] = max(p['publish_time'] for p in posts)
 
                 self.db.upsert_author(author)
+                self.db.upsert_author_snapshot(author['author_id'], today, author)
                 authors_data.append(author)
 
                 # 分类作品
@@ -94,7 +95,7 @@ class WorkerAgent:
             return True, report_file, len(authors_data), total_new, total_update, total_skip
 
         except Exception as e:
-            self.manager.log(f"🔴 执行失败: {e}")
+            self.manager.log(f"[ERROR] Execution failed: {e}")
             return False, str(e), 0, 0, 0, 0
         finally:
             if self.db: self.db.close()

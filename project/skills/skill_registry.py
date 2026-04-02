@@ -33,7 +33,7 @@ SKILL_REGISTRY = {
         "version": "5.0",
         "scenes": ["抖音数据采集", "SQLite存储", "每日快照", "智能分级更新", "数据去重", "离线定时任务", "数据看板"],
         "features": ["三级表架构(Authors/Dim_Posts/Fact_Daily_Snapshots)", "按发布时间分级更新(30/60/90天规则)", "当日快照覆盖", "新增作品自动识别", "无需更新作品复制前日数据", "JSON配置文件", "路径规范(data/db,data/report,data/log)", "HTML数据看板(新增作品+增长率TOP10)", "本地时间修复"],
-        "limitations": ["粉丝数API已限制，字段标记为0"]
+        "limitations": ["粉丝数API已限制，字段标记为0", "播放数API已限制，字段标记为0"]
     },
     "dual_agent_workflow": {
         "desc": "双Agent显性化工作流 v2.0：Manager调度验收+Worker执行上报，永久生效规则",

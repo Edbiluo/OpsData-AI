@@ -59,8 +59,22 @@ class SQLiteHandlerV5:
             FOREIGN KEY (Post_ID) REFERENCES Dim_Posts(Post_ID)
         );
 
-        CREATE INDEX IF NOT EXISTS idx_snapshot_date ON Fact_Post_Daily_Snapshots(Capture_Date);
-        CREATE INDEX IF NOT EXISTS idx_snapshot_post ON Fact_Post_Daily_Snapshots(Post_ID);
+        CREATE TABLE IF NOT EXISTS Fact_Author_Daily_Snapshots (
+            Snapshot_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Author_ID TEXT NOT NULL,
+            Capture_Date TEXT NOT NULL,
+            Fans_Count INTEGER DEFAULT 0,
+            Total_Likes INTEGER DEFAULT 0,
+            Total_Posts INTEGER DEFAULT 0,
+            Update_Time DATETIME DEFAULT (datetime('now', 'localtime')),
+            UNIQUE(Author_ID, Capture_Date),
+            FOREIGN KEY (Author_ID) REFERENCES Authors_Table(Author_ID)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_author_update ON Authors_Table(Update_Time);
+        CREATE INDEX IF NOT EXISTS idx_post_author ON Dim_Posts(Author_ID);
+        CREATE INDEX IF NOT EXISTS idx_snapshot_post ON Fact_Post_Daily_Snapshots(Post_ID, Capture_Date);
+        CREATE INDEX IF NOT EXISTS idx_snapshot_author ON Fact_Author_Daily_Snapshots(Author_ID, Capture_Date);
         """)
         self.conn.commit()
 
@@ -103,6 +117,19 @@ class SQLiteHandlerV5:
                 Update_Time=CURRENT_TIMESTAMP
         """, (post_id, capture_date, data['likes'], data['comments'],
               data['shares'], data['collects'], data['views']))
+        self.conn.commit()
+
+    def upsert_author_snapshot(self, author_id: str, capture_date: str, data: Dict):
+        """插入/覆盖作者当日快照"""
+        self.cursor.execute("""
+            INSERT INTO Fact_Author_Daily_Snapshots (Author_ID, Capture_Date, Fans_Count, Total_Likes, Total_Posts)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(Author_ID, Capture_Date) DO UPDATE SET
+                Fans_Count=excluded.Fans_Count,
+                Total_Likes=excluded.Total_Likes,
+                Total_Posts=excluded.Total_Posts,
+                Update_Time=CURRENT_TIMESTAMP
+        """, (author_id, capture_date, data.get('fans', 0), data['likes'], data['posts']))
         self.conn.commit()
 
     def get_existing_post_ids(self) -> set:

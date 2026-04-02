@@ -8,6 +8,16 @@ def format_number(num):
         return f"{num/10000:.1f}万"
     return str(num)
 
+def format_duration(seconds):
+    """格式化时长"""
+    if seconds == 0:
+        return "-"
+    minutes = seconds // 60
+    secs = seconds % 60
+    if minutes > 0:
+        return f"{minutes}分{secs}秒"
+    return f"{secs}秒"
+
 def generate_html_dashboard(db_path, output_path):
     """生成HTML数据看板"""
     gen = DashboardGenerator(db_path)
@@ -23,6 +33,7 @@ def generate_html_dashboard(db_path, output_path):
 
     new_posts = gen.get_new_posts_today(today)
     growth_posts = gen.get_post_growth_rate(today, yesterday) if yesterday else []
+    author_growth = gen.get_author_growth_rate(today, yesterday) if yesterday else []
     authors = gen.get_authors_summary()
     gen.close()
 
@@ -88,7 +99,7 @@ def generate_html_dashboard(db_path, output_path):
         </div>
 """
 
-    return html, new_posts, growth_posts, authors
+    return html, new_posts, growth_posts, author_growth, authors, yesterday
 
 # 主执行
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
@@ -99,7 +110,7 @@ result = generate_html_dashboard(DB_PATH, OUTPUT_PATH)
 if not result:
     exit(1)
 
-html, new_posts, growth_posts, authors = result
+html, new_posts, growth_posts, author_growth, authors, yesterday = result
 
 # 新增作品表
 if new_posts:
@@ -112,6 +123,7 @@ if new_posts:
                         <th>博主</th>
                         <th>作品标题</th>
                         <th>类型</th>
+                        <th>时长</th>
                         <th>点赞</th>
                         <th>评论</th>
                     </tr>
@@ -126,6 +138,7 @@ if new_posts:
                         <td><strong>{post['Author_Name']}</strong></td>
                         <td>{title}</td>
                         <td><span class="badge {badge_class}">{post['Post_Type']}</span></td>
+                        <td>{format_duration(post['Duration'])}</td>
                         <td>{format_number(post['Likes'])}</td>
                         <td>{format_number(post['Comments'])}</td>
                     </tr>
@@ -183,6 +196,8 @@ html += """
                 <thead>
                     <tr>
                         <th>博主名称</th>
+                        <th>粉丝数</th>
+                        <th>粉丝增长率</th>
                         <th>作品数</th>
                         <th>总获赞</th>
                         <th>最后更新</th>
@@ -191,10 +206,18 @@ html += """
                 <tbody>
 """
 
+# 构建增长率字典
+growth_dict = {g['Author_Name']: g['fans_growth'] for g in author_growth} if author_growth else {}
+
 for author in authors:
+    fans_growth = growth_dict.get(author['Author_Name'], None)
+    growth_text = f"<td class='growth-up'>↑ {fans_growth:.1f}%</td>" if fans_growth and fans_growth > 0 else "<td>-</td>"
+
     html += f"""
                     <tr>
                         <td><strong>{author['Author_Name']}</strong></td>
+                        <td>{format_number(author['Fans_Count'])}</td>
+                        {growth_text}
                         <td>{author['Total_Posts']}</td>
                         <td>{format_number(author['Total_Likes'])}</td>
                         <td>{author['Update_Time']}</td>

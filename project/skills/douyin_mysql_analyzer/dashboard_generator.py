@@ -56,6 +56,7 @@ class DashboardGenerator:
                 p.Author_ID,
                 a.Author_Name,
                 p.Post_Type,
+                p.Duration,
                 s.Likes,
                 s.Comments,
                 s.Views
@@ -90,6 +91,23 @@ class DashboardGenerator:
             AND (t.Likes > y.Likes OR t.Comments > y.Comments)
             ORDER BY likes_growth DESC
             LIMIT 10
+        """, (today, yesterday))
+        return [dict(row) for row in self.cursor.fetchall()]
+
+    def get_author_growth_rate(self, today, yesterday):
+        """计算作者粉丝增长率"""
+        self.cursor.execute("""
+            SELECT
+                a.Author_Name,
+                t.Fans_Count as today_fans,
+                y.Fans_Count as yesterday_fans,
+                t.Total_Posts,
+                CAST((t.Fans_Count - y.Fans_Count) AS FLOAT) / NULLIF(y.Fans_Count, 0) * 100 as fans_growth
+            FROM Fact_Author_Daily_Snapshots t
+            JOIN Fact_Author_Daily_Snapshots y ON t.Author_ID = y.Author_ID
+            JOIN Authors_Table a ON t.Author_ID = a.Author_ID
+            WHERE t.Capture_Date = ? AND y.Capture_Date = ?
+            ORDER BY fans_growth DESC
         """, (today, yesterday))
         return [dict(row) for row in self.cursor.fetchall()]
 
