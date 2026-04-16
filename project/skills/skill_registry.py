@@ -51,6 +51,23 @@ SKILL_REGISTRY = {
         ],
         "status": "永久生效"
     },
+    "news_aggregator": {
+        "desc": "金融新闻聚合系统 v2.0：25源RSS采集 + AI审核分类（烧麦）+ 前后端分离",
+        "path": "news_aggregator/",
+        "version": "2.0",
+        "scenes": ["金融新闻采集", "RSS聚合", "AI分类审核", "新闻浏览", "数据存储"],
+        "features": [
+            "25个金融新闻源（Bloomberg/WSJ/Reuters/FT/CNBC等）",
+            "RSS优先 + Google News代理兜底",
+            "AI审核分类（烧麦，支持OpenAI兼容接口）",
+            "13种金融新闻分类",
+            "图片自动下载保存",
+            "SQLite存储",
+            "FastAPI后端 + Vue3前端",
+            "采集进度实时展示",
+            "文章列表/详情/筛选/搜索"
+        ]
+    },
     "task_workflow": {
         "desc": "任务执行工作流：1.尝试现有skill 2.GitHub找开源方案 3.成功后保存为skill",
         "path": "task_workflow.md",

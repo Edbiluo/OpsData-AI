@@ -2,3 +2,5 @@ douyin_api_tool/
 __pycache__/
 *.pyc
 *.pyo
+*.db
+data/images/

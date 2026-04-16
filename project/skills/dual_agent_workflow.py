@@ -1,8 +1,8 @@
 """
 多Agent显性化工作流 - 永久生效规则
-版本：v3.1
-架构：Manager + Scout + Builder（一脑二将）
-花名：包子（Manager）+ 饺子（Scout）+ 馒头（Builder）
+版本：v3.3
+架构：Manager + Scout + Builder + Reviewer + Tester（一脑二将一审一测）
+花名：包子（Manager）+ 饺子（Scout）+ 馒头（Builder）+ 烧麦（Reviewer）+ 窝头（Tester）
 适用：所有任务执行场景
 
 花名规则：
@@ -16,6 +16,8 @@ NICKNAMES = {
     "Manager": {"nickname": "包子", "emoji": "🧠", "why": "包子包一切——需求都从这里过，负责包住全局"},
     "Scout":   {"nickname": "饺子", "emoji": "🔍", "why": "饺子要下锅才有用——对应出去外面下水找东西"},
     "Builder": {"nickname": "馒头", "emoji": "🔧", "why": "馒头实实在在——埋头干活、踏实出活"},
+    "Reviewer": {"nickname": "烧麦", "emoji": "🏷️", "why": "烧麦半开口看馅——先看清内容再判断分类"},
+    "Tester":   {"nickname": "窝头", "emoji": "🧪", "why": "窝头有个洞——专挑毛病，找窟窿"},
 }
 
 class ManagerAgent:
