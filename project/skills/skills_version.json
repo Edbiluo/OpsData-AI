@@ -70,6 +70,19 @@
         "完整打印：思考过程和协作对话必须可见",
         "问题上报机制：Worker遇到问题先上报Manager"
       ]
+    },
+    {
+      "date": "2026-04-16",
+      "version": "3.0",
+      "skill": "dual_agent_workflow",
+      "changes": [
+        "升级为一脑二将架构：Manager + Scout + Builder",
+        "新增Scout Agent（侦察兵）：负责GitHub等外部平台调研、方案评估、调研报告",
+        "Worker更名为Builder Agent（工程师）：专注编码实现和技能进化",
+        "新增4种协作模式：纯执行/纯调研/调研+实现/技能优化",
+        "新增信息传递规则：Scout成果必须经Manager审核后转交Builder",
+        "同步更新CLAUDE.md、task_workflow.md、skill_registry.py"
+      ]
     }
   ],
   "optimize_records": [

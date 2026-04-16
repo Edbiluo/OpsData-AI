@@ -36,11 +36,19 @@ SKILL_REGISTRY = {
         "limitations": ["粉丝数API已限制，字段标记为0", "播放数API已限制，字段标记为0"]
     },
     "dual_agent_workflow": {
-        "desc": "双Agent显性化工作流 v2.0：Manager调度验收+Worker执行上报，永久生效规则",
+        "desc": "多Agent工作流 v3.0：Manager调度 + Scout调研 + Builder执行，一脑二将架构",
         "path": "dual_agent_workflow.py",
-        "version": "2.0",
-        "scenes": ["所有任务执行", "需求解析", "任务拆解", "进度监控", "问题上报", "结果验收"],
-        "features": ["强制Manager/Worker分离", "完整打印思考过程", "Worker问题上报机制", "Manager验收机制"],
+        "version": "3.0",
+        "scenes": ["所有任务执行", "需求解析", "任务拆解", "外部调研", "代码实现", "进度监控", "问题上报", "结果验收"],
+        "features": [
+            "三角色分工：Manager调度/Scout调研/Builder执行",
+            "Scout负责GitHub等外部平台调研学习",
+            "Builder负责编码实现和技能进化",
+            "Scout调研成果经Manager审核后转交Builder",
+            "完整打印思考过程",
+            "问题上报机制",
+            "Manager验收机制"
+        ],
         "status": "永久生效"
     },
     "task_workflow": {
