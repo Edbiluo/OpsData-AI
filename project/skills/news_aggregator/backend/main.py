@@ -235,9 +235,17 @@ def _run_fetch(hours: int = 2):
                 # 先入库（不做全文补全，保证速度），标记 has_full_text
                 saved = 0
                 skipped = 0
+                filtered_junk = 0
                 for art in articles:
                     content = art.get("content", "")
-                    has_full_text = 1 if content and len(content) >= 200 else 0
+                    title = art.get("title", "")
+
+                    # 过滤垃圾数据：内容只有标题或比标题还短的不入库
+                    if not content or len(content.strip()) <= len(title.strip()) + 20:
+                        filtered_junk += 1
+                        continue
+
+                    has_full_text = 1 if len(content) >= 200 else 0
                     art_data = {
                         "source_id": source["id"], "title": art["title"], "url": art["url"],
                         "content_hash": art["content_hash"],
@@ -294,9 +302,54 @@ def _run_review():
     fetch_status["running"] = True
     ws_send({"type": "review_start"})
 
-    # Agent状态：烧麦开始审核
     log_task("reviewer", "AI审核文章", "running")
     ws_send({"type": "agent_update", "agent": "reviewer", "status": "running", "task": "AI审核文章"})
+    try:
+        reviewer = Reviewer(ai_config["api_url"], ai_config["api_key"], ai_config["model"])
+        conn = get_conn()
+        rows = conn.execute(
+            "SELECT id, title, summary, content FROM articles WHERE ai_reviewed=0 ORDER BY id DESC LIMIT 200"
+        ).fetchall()
+        conn.close()
+
+        total = len(rows)
+        if total == 0:
+            ws_send({"type": "review_done", "count": 0})
+            log_task("reviewer", "AI审核", "done", "无需审核")
+            ws_send({"type": "agent_update", "agent": "reviewer", "status": "idle", "task": ""})
+            return
+
+        for i, row in enumerate(rows):
+            title = row["title"]
+            content = row["content"] or row["summary"] or ""
+            result = reviewer.review_article(title, content)
+            if result and result.get("category"):
+                ai_tags_json = json.dumps(result.get("tags", []), ensure_ascii=False) if result.get("tags") else None
+                update_article_review(
+                    row["id"],
+                    ai_category=result["category"],
+                    ai_tags_json=ai_tags_json,
+                    ai_summary=result.get("summary", ""),
+                )
+                tags_preview = ", ".join(result.get("tags", [])[:3])
+                ws_send({"type": "review_progress", "index": i + 1, "total": total,
+                          "title": title[:40], "category": result["category"], "tags": tags_preview})
+            else:
+                ws_send({"type": "review_progress", "index": i + 1, "total": total,
+                          "title": title[:40], "category": "失败"})
+
+        fetch_status["current_source"] = f"烧麦审核完成 ({total}篇)"
+        ws_send({"type": "review_done", "count": total})
+        log_task("reviewer", f"审核{total}篇文章", "done")
+        ws_send({"type": "agent_update", "agent": "reviewer", "status": "idle", "task": ""})
+    except Exception as e:
+        error_msg = str(e)
+        print(f"[烧麦] 审核异常: {error_msg}")
+        ws_send({"type": "review_error", "error": error_msg})
+        log_task("reviewer", "AI审核文章", "error", error_msg)
+        ws_send({"type": "agent_update", "agent": "reviewer", "status": "error", "task": error_msg})
+    finally:
+        fetch_status["running"] = False
 
 
 def _run_supplement():
@@ -339,47 +392,6 @@ def _run_supplement():
     # 补全完成后，如果配置了AI，自动触发审核
     if ai_config["api_url"] and ai_config["api_key"] and ai_config["model"]:
         _run_review()
-    try:
-        reviewer = Reviewer(ai_config["api_url"], ai_config["api_key"], ai_config["model"])
-        conn = get_conn()
-        rows = conn.execute(
-            "SELECT id, title, summary, content FROM articles WHERE ai_reviewed=0 ORDER BY id DESC LIMIT 200"
-        ).fetchall()
-        conn.close()
-
-        total = len(rows)
-        for i, row in enumerate(rows):
-            title = row["title"]
-            content = row["content"] or row["summary"] or ""
-            # v2.1: 使用多维打标
-            result = reviewer.review_article(title, content)
-            if result and result.get("category"):
-                ai_tags_json = json.dumps(result.get("tags", []), ensure_ascii=False) if result.get("tags") else None
-                update_article_review(
-                    row["id"],
-                    ai_category=result["category"],
-                    ai_tags_json=ai_tags_json,
-                    ai_summary=result.get("summary", ""),
-                )
-                tags_preview = ", ".join(result.get("tags", [])[:3])
-                ws_send({"type": "review_progress", "index": i + 1, "total": total,
-                          "title": title[:40], "category": result["category"], "tags": tags_preview})
-            else:
-                ws_send({"type": "review_progress", "index": i + 1, "total": total,
-                          "title": title[:40], "category": ""})
-
-        fetch_status["current_source"] = f"烧麦审核完成 ({total}篇)"
-        ws_send({"type": "review_done", "count": total})
-
-        # Agent状态：烧麦审核完成
-        log_task("reviewer", f"审核{total}篇文章", "done")
-        ws_send({"type": "agent_update", "agent": "reviewer", "status": "idle", "task": ""})
-    except Exception as e:
-        ws_send({"type": "review_error", "error": str(e)})
-        log_task("reviewer", "AI审核文章", "error", str(e))
-        ws_send({"type": "agent_update", "agent": "reviewer", "status": "error", "task": str(e)})
-    finally:
-        fetch_status["running"] = False
 
 
 # ========== 文章 ==========
