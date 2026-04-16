@@ -1,13 +1,14 @@
 <script setup>
 import { ref, provide, reactive, computed } from 'vue'
 import { darkTheme, zhCN } from 'naive-ui'
-import { SettingsOutline, CloudDownloadOutline, NewspaperOutline, GlobeOutline } from '@vicons/ionicons5'
+import { SettingsOutline, CloudDownloadOutline, NewspaperOutline, GlobeOutline, PeopleOutline } from '@vicons/ionicons5'
 import { useWebSocket } from './composables/useApi'
 
 import ConfigView from './views/ConfigView.vue'
 import FetchView from './views/FetchView.vue'
 import ArticlesView from './views/ArticlesView.vue'
 import SourcesView from './views/SourcesView.vue'
+import AgentView from './views/AgentView.vue'
 
 const activeMenu = ref('fetch')
 
@@ -31,6 +32,7 @@ const menuOptions = [
   { label: '采集控制', key: 'fetch', icon: CloudDownloadOutline },
   { label: '文章列表', key: 'articles', icon: NewspaperOutline },
   { label: '新闻源', key: 'sources', icon: GlobeOutline },
+  { label: 'AI 调度', key: 'agents', icon: PeopleOutline },
   { label: 'AI 配置', key: 'config', icon: SettingsOutline },
 ]
 
@@ -95,6 +97,7 @@ const { connected } = useWebSocket((data) => {
               <FetchView v-else-if="activeMenu === 'fetch'" />
               <ArticlesView v-else-if="activeMenu === 'articles'" />
               <SourcesView v-else-if="activeMenu === 'sources'" />
+              <AgentView v-else-if="activeMenu === 'agents'" />
             </KeepAlive>
           </div>
         </main>

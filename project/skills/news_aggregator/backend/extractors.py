@@ -2,10 +2,15 @@
 全文提取模块 — 插件化架构
 支持 trafilatura / newspaper4k / readability 三种提取方式
 auto 模式按优先级依次尝试
+v2.1: 新增 Google News RSS 全文补全层
 """
 import requests
+import re
+import time
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional
+from urllib.parse import quote_plus
 
 NO_PROXY = {"http": None, "https": None}
 HEADERS = {
@@ -183,6 +188,130 @@ def extract_full_text(url: str, method: str = "auto") -> dict:
             result["success"] = True
             return result
         return empty
+
+
+MIN_FULL_TEXT_LEN = 200  # 低于此字数认为全文提取失败
+
+
+def _title_keywords(title: str, max_words: int = 10) -> str:
+    """从标题提取搜索关键词：去掉特殊字符，取前N个词"""
+    # 去掉特殊字符
+    cleaned = re.sub(r'[^\w\s\'-]', ' ', title)
+    words = cleaned.split()[:max_words]
+    return " ".join(words)
+
+
+def _title_similarity(title_a: str, title_b: str) -> float:
+    """简单标题相似度：共有词比例"""
+    words_a = set(title_a.lower().split())
+    words_b = set(title_b.lower().split())
+    if not words_a or not words_b:
+        return 0.0
+    common = words_a & words_b
+    return len(common) / min(len(words_a), len(words_b))
+
+
+def _decode_google_news_url(google_url: str) -> str:
+    """解码 Google News 重定向URL，获取真实文章URL。
+    Google News RSS返回的链接形如 https://news.google.com/rss/articles/CBMi...
+    需要跟踪重定向才能拿到真实URL。"""
+    if "news.google.com" not in google_url:
+        return google_url  # 已经是真实URL
+    try:
+        resp = requests.head(
+            google_url, headers=HEADERS, proxies=NO_PROXY,
+            timeout=10, allow_redirects=True
+        )
+        final_url = resp.url
+        if "news.google.com" not in final_url:
+            return final_url
+        # head 没跟到，试 get
+        resp = requests.get(
+            google_url, headers=HEADERS, proxies=NO_PROXY,
+            timeout=10, allow_redirects=True
+        )
+        return resp.url
+    except Exception:
+        return google_url  # 解码失败，返回原URL
+
+
+def search_google_news_rss(title: str) -> list[dict]:
+    """
+    用标题关键词搜索 Google News RSS，返回搜索结果列表。
+    每项: {"title": str, "url": str}（url已解码为真实链接）
+    """
+    keywords = _title_keywords(title)
+    if not keywords:
+        return []
+    search_url = f"https://news.google.com/rss/search?q={quote_plus(keywords)}&hl=en-US&gl=US&ceid=US:en"
+    try:
+        resp = requests.get(search_url, headers=HEADERS, proxies=NO_PROXY, timeout=15)
+        resp.raise_for_status()
+        root = ET.fromstring(resp.content)
+        results = []
+        for item in root.iter("item"):
+            item_title = item.findtext("title", "")
+            item_link = item.findtext("link", "")
+            if item_title and item_link:
+                # 解码 Google News 重定向URL为真实URL
+                real_url = _decode_google_news_url(item_link)
+                results.append({"title": item_title, "url": real_url})
+                time.sleep(0.3)  # URL解码频率控制
+        return results
+    except Exception as e:
+        print(f"[Extractor] Google News RSS搜索失败: {e}")
+        return []
+
+
+def supplement_full_text(title: str, original_content: str, original_url: str) -> dict | None:
+    """
+    全文补全层：当原始全文太短（<200字），尝试通过Google News搜索替代URL获取全文。
+
+    Returns:
+        成功: {"content": str, "source_url": str}
+        失败: None
+    """
+    if original_content and len(original_content) >= MIN_FULL_TEXT_LEN:
+        return None  # 不需要补全
+
+    print(f"[Extractor] 全文补全：内容过短({len(original_content or '')}字)，尝试Google News搜索...")
+
+    # 频率控制
+    time.sleep(1.5)
+
+    results = search_google_news_rss(title)
+    if not results:
+        print("[Extractor] 全文补全：Google News无搜索结果")
+        return None
+
+    # 找标题最相似的文章（排除原URL自身）
+    best_match = None
+    best_score = 0.0
+    for item in results[:10]:  # 最多检查前10条
+        if item["url"] == original_url:
+            continue
+        score = _title_similarity(title, item["title"])
+        if score > best_score:
+            best_score = score
+            best_match = item
+
+    if not best_match or best_score < 0.3:
+        print(f"[Extractor] 全文补全：未找到相似文章 (最高相似度: {best_score:.2f})")
+        return None
+
+    print(f"[Extractor] 全文补全：找到相似文章 (相似度{best_score:.2f}): {best_match['title'][:50]}")
+
+    # 用 trafilatura 抓取替代URL的全文
+    ext_result = extract_full_text(best_match["url"], method="auto")
+    if ext_result.get("success") and ext_result.get("content") and len(ext_result["content"]) >= MIN_FULL_TEXT_LEN:
+        print(f"[Extractor] 全文补全成功：{len(ext_result['content'])}字")
+        return {
+            "content": ext_result["content"],
+            "source_url": best_match["url"],
+        }
+
+    print("[Extractor] 全文补全：替代URL全文提取也失败")
+    return None
 
 
 def extract_batch(articles: list, method: str = "auto", max_workers: int = MAX_WORKERS) -> list:

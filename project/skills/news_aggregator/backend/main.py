@@ -16,10 +16,13 @@ from fastapi.staticfiles import StaticFiles
 
 from database import (init_db, get_conn, insert_article, get_articles, get_article_by_id,
                        get_all_sources as db_get_sources, insert_source, insert_fetch_log,
-                       update_fetch_log, update_article_category, get_fetch_logs, clear_all_data)
+                       update_fetch_log, update_article_category, update_article_review,
+                       get_fetch_logs, clear_all_data, get_articles_by_tag, get_all_tags)
 from sources import ALL_SOURCES, resolve_rss_url
 from fetcher import fetch_source
+from extractors import supplement_full_text
 from reviewer import Reviewer, get_available_models, get_categories
+from agent_status import log_task, get_agent_status, get_task_history
 
 
 # ========== WebSocket 连接管理 ==========
@@ -185,98 +188,157 @@ def _run_fetch(hours: int = 2):
     })
     ws_send({"type": "status", **fetch_status})
 
+    log_task("builder", f"采集{len(sources)}源({hours}h窗口)", "running")
+    ws_send({"type": "agent_update", "agent": "builder", "status": "running", "task": f"采集{len(sources)}源({hours}h窗口)"})
+
     total_saved = 0
 
-    for i, source in enumerate(sources):
-        source_name = source["name"]
-        fetch_status["current_source"] = source_name
-        fetch_status["progress"] = i
-        ws_send({"type": "progress", "index": i, "total": len(sources), "source": source_name})
+    try:
+        for i, source in enumerate(sources):
+            source_name = source["name"]
+            fetch_status["current_source"] = source_name
+            fetch_status["progress"] = i
+            ws_send({"type": "progress", "index": i, "total": len(sources), "source": source_name})
 
-        log_id = insert_fetch_log(source["id"], source_name)
+            log_id = insert_fetch_log(source["id"], source_name)
 
-        # 解析实际RSS URL（Google News代理源需要动态生成）
-        src_cfg = next((s for s in ALL_SOURCES if s["name"] == source_name), None)
-        if src_cfg:
-            rss_url = resolve_rss_url(src_cfg, hours=hours)
-        else:
-            rss_url = source.get("rss_url", "")
-
-        try:
-            # 合并源配置中的采集策略到 source dict
+            src_cfg = next((s for s in ALL_SOURCES if s["name"] == source_name), None)
             if src_cfg:
-                source_with_strategy = {**source, **{
-                    k: src_cfg[k] for k in ("fetch_method", "extract_method")
-                    if k in src_cfg
-                }}
+                rss_url = resolve_rss_url(src_cfg, hours=hours)
             else:
-                source_with_strategy = source
-            fetch_result = fetch_source(source_with_strategy, rss_url, hours=hours)
-            rss_total = fetch_result["rss_total"]
-            filtered = fetch_result["filtered"]
-            articles = fetch_result["articles"]
-            fetch_err = fetch_result["error"]
+                rss_url = source.get("rss_url", "")
 
-            if fetch_err:
-                update_fetch_log(log_id, "error", 0, fetch_err)
-                result = {"source": source_name, "count": 0, "status": "error",
-                          "error": fetch_err, "rss_total": 0, "filtered": 0}
-                fetch_status["results"].append(result)
-                fetch_status["errors"].append({"source": source_name, "error": fetch_err})
-                ws_send({"type": "source_done", **result})
-                continue
-
-            saved = 0
-            skipped = 0
-            for art in articles:
-                art_data = {
-                    "source_id": source["id"], "title": art["title"], "url": art["url"],
-                    "content_hash": art["content_hash"],
-                    "content": art.get("content", ""), "summary": art.get("summary", ""),
-                    "author": art.get("author", ""), "image_url": art.get("image_url", ""),
-                    "local_image": art.get("local_image", ""), "likes": 0,
-                    "publish_time": art.get("publish_time", ""),
-                    "source_category": source["category_group"],
-                    "ai_category": "", "ai_reviewed": 0,
-                }
-                if insert_article(art_data):
-                    saved += 1
+            try:
+                if src_cfg:
+                    source_with_strategy = {**source, **{
+                        k: src_cfg[k] for k in ("fetch_method", "extract_method")
+                        if k in src_cfg
+                    }}
                 else:
-                    skipped += 1
+                    source_with_strategy = source
 
-            total_saved += saved
-            update_fetch_log(log_id, "success", saved)
-            # 详细结果：RSS拉了多少 / 时间过滤掉多少 / 新增多少 / 重复多少
-            result = {"source": source_name, "count": saved, "skipped": skipped,
-                       "rss_total": rss_total, "filtered": filtered,
-                       "fetched": len(articles), "status": "success"}
-            fetch_status["results"].append(result)
-            ws_send({"type": "source_done", **result})
+                fetch_result = fetch_source(source_with_strategy, rss_url, hours=hours)
+                rss_total = fetch_result["rss_total"]
+                filtered = fetch_result["filtered"]
+                articles = fetch_result["articles"]
+                fetch_err = fetch_result["error"]
 
-        except Exception as e:
-            err = str(e)
-            update_fetch_log(log_id, "error", 0, err)
-            result = {"source": source_name, "count": 0, "status": "error", "error": err}
-            fetch_status["results"].append(result)
-            fetch_status["errors"].append({"source": source_name, "error": err})
-            ws_send({"type": "source_done", **result})
+                if fetch_err:
+                    update_fetch_log(log_id, "error", 0, fetch_err)
+                    result = {"source": source_name, "count": 0, "status": "error",
+                              "error": fetch_err, "rss_total": 0, "filtered": 0}
+                    fetch_status["results"].append(result)
+                    fetch_status["errors"].append({"source": source_name, "error": fetch_err})
+                    ws_send({"type": "source_done", **result})
+                    continue
 
-    fetch_status.update({
-        "progress": len(sources), "current_source": "采集完成",
-        "running": False, "total_articles": total_saved,
-        "finished_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    })
-    ws_send({"type": "done", **fetch_status})
+                # 先入库（不做全文补全，保证速度），标记 has_full_text
+                saved = 0
+                skipped = 0
+                for art in articles:
+                    content = art.get("content", "")
+                    has_full_text = 1 if content and len(content) >= 200 else 0
+                    art_data = {
+                        "source_id": source["id"], "title": art["title"], "url": art["url"],
+                        "content_hash": art["content_hash"],
+                        "content": content, "summary": art.get("summary", ""),
+                        "author": art.get("author", ""), "image_url": art.get("image_url", ""),
+                        "local_image": art.get("local_image", ""), "likes": 0,
+                        "publish_time": art.get("publish_time", ""),
+                        "source_category": source["category_group"],
+                        "ai_category": "", "ai_reviewed": 0,
+                        "ai_tags": None, "ai_summary": None, "has_full_text": has_full_text,
+                    }
+                    if insert_article(art_data):
+                        saved += 1
+                    else:
+                        skipped += 1
 
-    # 采集完自动审核
-    if ai_config["api_url"] and ai_config["api_key"] and ai_config["model"]:
-        _run_review()
+                total_saved += saved
+                update_fetch_log(log_id, "success", saved)
+                result = {"source": source_name, "count": saved, "skipped": skipped,
+                           "rss_total": rss_total, "filtered": filtered,
+                           "fetched": len(articles), "status": "success"}
+                fetch_status["results"].append(result)
+                ws_send({"type": "source_done", **result})
+
+            except Exception as e:
+                err = str(e)
+                update_fetch_log(log_id, "error", 0, err)
+                result = {"source": source_name, "count": 0, "status": "error", "error": err}
+                fetch_status["results"].append(result)
+                fetch_status["errors"].append({"source": source_name, "error": err})
+                ws_send({"type": "source_done", **result})
+
+    finally:
+        # 无论如何都重置状态，防止线程崩溃后永远卡在 running
+        fetch_status.update({
+            "progress": len(sources), "current_source": "采集完成",
+            "running": False, "total_articles": total_saved,
+            "finished_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        })
+        ws_send({"type": "done", **fetch_status})
+        log_task("builder", f"采集{len(sources)}源({hours}h窗口)", "done", f"新增{total_saved}篇")
+        ws_send({"type": "agent_update", "agent": "builder", "status": "idle", "task": ""})
+
+    # 采集完成后：异步补全全文（不阻塞）
+    thread = threading.Thread(target=_run_supplement, daemon=True)
+    thread.start()
+
+    # 如果配置了AI，自动审核（等补全完再审核）
+    # 审核改为由 supplement 完成后触发，或手动触发
 
 
 def _run_review():
-    fetch_status["current_source"] = "🏷️ 烧麦审核中..."
+    fetch_status["current_source"] = "烧麦审核中..."
     fetch_status["running"] = True
     ws_send({"type": "review_start"})
+
+    # Agent状态：烧麦开始审核
+    log_task("reviewer", "AI审核文章", "running")
+    ws_send({"type": "agent_update", "agent": "reviewer", "status": "running", "task": "AI审核文章"})
+
+
+def _run_supplement():
+    """采集后异步补全全文（不阻塞主采集流程）"""
+    log_task("scout", "全文补全（Google News）", "running")
+    ws_send({"type": "agent_update", "agent": "scout", "status": "running", "task": "全文补全中..."})
+
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT id, title, content, url FROM articles WHERE has_full_text=0 ORDER BY id DESC LIMIT 100"
+    ).fetchall()
+    conn.close()
+
+    if not rows:
+        log_task("scout", "全文补全", "done", "无需补全")
+        ws_send({"type": "agent_update", "agent": "scout", "status": "idle", "task": ""})
+        return
+
+    supplemented = 0
+    for i, row in enumerate(rows):
+        try:
+            ws_send({"type": "agent_update", "agent": "scout", "status": "running",
+                      "task": f"补全 {i+1}/{len(rows)}: {row['title'][:30]}..."})
+            result = supplement_full_text(row["title"], row["content"] or "", row["url"])
+            if result and result.get("content"):
+                conn2 = get_conn()
+                conn2.execute(
+                    "UPDATE articles SET content=?, has_full_text=1 WHERE id=?",
+                    (result["content"], row["id"])
+                )
+                conn2.commit()
+                conn2.close()
+                supplemented += 1
+        except Exception as e:
+            print(f"[Supplement] 补全失败 article#{row['id']}: {e}")
+
+    log_task("scout", "全文补全", "done", f"补全{supplemented}/{len(rows)}篇")
+    ws_send({"type": "agent_update", "agent": "scout", "status": "idle", "task": ""})
+
+    # 补全完成后，如果配置了AI，自动触发审核
+    if ai_config["api_url"] and ai_config["api_key"] and ai_config["model"]:
+        _run_review()
     try:
         reviewer = Reviewer(ai_config["api_url"], ai_config["api_key"], ai_config["model"])
         conn = get_conn()
@@ -287,21 +349,54 @@ def _run_review():
 
         total = len(rows)
         for i, row in enumerate(rows):
-            cat = reviewer.classify(row["title"], row["summary"] or (row["content"] or "")[:300])
-            if cat:
-                update_article_category(row["id"], cat)
-            ws_send({"type": "review_progress", "index": i + 1, "total": total,
-                      "title": row["title"][:40], "category": cat})
+            title = row["title"]
+            content = row["content"] or row["summary"] or ""
+            # v2.1: 使用多维打标
+            result = reviewer.review_article(title, content)
+            if result and result.get("category"):
+                ai_tags_json = json.dumps(result.get("tags", []), ensure_ascii=False) if result.get("tags") else None
+                update_article_review(
+                    row["id"],
+                    ai_category=result["category"],
+                    ai_tags_json=ai_tags_json,
+                    ai_summary=result.get("summary", ""),
+                )
+                tags_preview = ", ".join(result.get("tags", [])[:3])
+                ws_send({"type": "review_progress", "index": i + 1, "total": total,
+                          "title": title[:40], "category": result["category"], "tags": tags_preview})
+            else:
+                ws_send({"type": "review_progress", "index": i + 1, "total": total,
+                          "title": title[:40], "category": ""})
 
         fetch_status["current_source"] = f"烧麦审核完成 ({total}篇)"
         ws_send({"type": "review_done", "count": total})
+
+        # Agent状态：烧麦审核完成
+        log_task("reviewer", f"审核{total}篇文章", "done")
+        ws_send({"type": "agent_update", "agent": "reviewer", "status": "idle", "task": ""})
     except Exception as e:
         ws_send({"type": "review_error", "error": str(e)})
+        log_task("reviewer", "AI审核文章", "error", str(e))
+        ws_send({"type": "agent_update", "agent": "reviewer", "status": "error", "task": str(e)})
     finally:
         fetch_status["running"] = False
 
 
 # ========== 文章 ==========
+@app.get("/api/articles/by-tag")
+def list_articles_by_tag(
+    tag: str = Query(...), page: int = Query(1, ge=1), per_page: int = Query(20, ge=1, le=100),
+):
+    """按标签查询文章"""
+    return get_articles_by_tag(tag, page, per_page)
+
+
+@app.get("/api/tags")
+def list_tags():
+    """返回所有已有标签及文章数"""
+    return {"tags": get_all_tags()}
+
+
 @app.get("/api/articles")
 def list_articles(
     page: int = Query(1, ge=1), per_page: int = Query(20, ge=1, le=100),
@@ -354,6 +449,19 @@ def get_stats():
         "total_articles": total, "reviewed_articles": reviewed, "active_sources": sources_count,
         "by_category": [dict(r) for r in cat_rows], "by_source": [dict(r) for r in src_rows],
     }
+
+
+# ========== Agent 调度中心 ==========
+@app.get("/api/agents")
+def list_agents():
+    """返回所有Agent定义和当前状态"""
+    return {"agents": get_agent_status()}
+
+
+@app.get("/api/agents/history")
+def agent_history(limit: int = Query(50, ge=1, le=200)):
+    """返回任务历史日志"""
+    return {"history": get_task_history(limit)}
 
 
 @app.post("/api/clear")

@@ -4,6 +4,7 @@ SQLite存储：sources / articles / fetch_logs
 """
 import sqlite3
 import os
+import json
 from datetime import datetime
 
 DB_DIR = os.path.join(os.path.dirname(__file__), "data", "db")
@@ -70,6 +71,19 @@ def init_db():
     CREATE INDEX IF NOT EXISTS idx_articles_publish ON articles(publish_time);
     CREATE INDEX IF NOT EXISTS idx_articles_category ON articles(ai_category);
     """)
+
+    # v2.1 迁移：新增多维标签字段（ALTER TABLE 安全迁移，已存在则跳过）
+    migrations = [
+        "ALTER TABLE articles ADD COLUMN ai_tags TEXT",
+        "ALTER TABLE articles ADD COLUMN ai_summary TEXT",
+        "ALTER TABLE articles ADD COLUMN has_full_text INTEGER DEFAULT 0",
+    ]
+    for sql in migrations:
+        try:
+            conn.execute(sql)
+        except sqlite3.OperationalError:
+            pass  # 列已存在，跳过
+
     conn.commit()
     conn.close()
 
@@ -116,9 +130,11 @@ def insert_article(data: dict) -> bool:
         conn.execute("""
             INSERT INTO articles
             (source_id, title, url, content_hash, content, summary, author, image_url, local_image,
-             likes, publish_time, source_category, ai_category, ai_reviewed)
+             likes, publish_time, source_category, ai_category, ai_reviewed,
+             ai_tags, ai_summary, has_full_text)
             VALUES (:source_id, :title, :url, :content_hash, :content, :summary, :author, :image_url,
-                    :local_image, :likes, :publish_time, :source_category, :ai_category, :ai_reviewed)
+                    :local_image, :likes, :publish_time, :source_category, :ai_category, :ai_reviewed,
+                    :ai_tags, :ai_summary, :has_full_text)
         """, data)
         conn.commit()
         return True
@@ -185,6 +201,56 @@ def update_article_category(article_id, ai_category):
     )
     conn.commit()
     conn.close()
+
+
+def update_article_review(article_id, ai_category, ai_tags_json=None, ai_summary=None):
+    """更新文章的AI审核结果（分类+多维标签+摘要）"""
+    conn = get_conn()
+    conn.execute(
+        "UPDATE articles SET ai_category=?, ai_tags=?, ai_summary=?, ai_reviewed=1 WHERE id=?",
+        (ai_category, ai_tags_json, ai_summary, article_id)
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_articles_by_tag(tag, page=1, per_page=20):
+    """按标签查询文章（模糊匹配JSON数组中的标签）"""
+    conn = get_conn()
+    like_pattern = f'%"{tag}"%'
+    count_sql = "SELECT COUNT(*) FROM articles WHERE ai_tags LIKE ?"
+    total = conn.execute(count_sql, (like_pattern,)).fetchone()[0]
+
+    sql = """
+        SELECT a.*, s.name as source_name, s.category_group
+        FROM articles a
+        LEFT JOIN sources s ON a.source_id = s.id
+        WHERE a.ai_tags LIKE ?
+        ORDER BY a.publish_time DESC
+        LIMIT ? OFFSET ?
+    """
+    rows = conn.execute(sql, (like_pattern, per_page, (page - 1) * per_page)).fetchall()
+    conn.close()
+    return {"total": total, "page": page, "per_page": per_page, "items": [dict(r) for r in rows]}
+
+
+def get_all_tags():
+    """返回所有已有标签及文章数"""
+    conn = get_conn()
+    rows = conn.execute("SELECT ai_tags FROM articles WHERE ai_tags IS NOT NULL AND ai_tags != ''").fetchall()
+    conn.close()
+
+    tag_count = {}
+    for row in rows:
+        try:
+            tags = json.loads(row["ai_tags"])
+            for t in tags:
+                tag_count[t] = tag_count.get(t, 0) + 1
+        except (json.JSONDecodeError, TypeError):
+            pass
+    # 按文章数降序
+    sorted_tags = sorted(tag_count.items(), key=lambda x: x[1], reverse=True)
+    return [{"tag": t, "count": c} for t, c in sorted_tags]
 
 
 def insert_fetch_log(source_id, source_name):
